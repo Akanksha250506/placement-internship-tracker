@@ -1,122 +1,74 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useEffect, useState } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, Link, useParams } from 'react-router-dom'
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import AdminLayout from './components/AdminLayout'
+import { companyService } from './services/companyService'
+import { driveService } from './services/driveService'
+import { applicationService } from './services/applicationService'
+import { studentService } from './services/studentService'
+import { dashboardService } from './services/dashboardService'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const statuses = ['APPLIED', 'SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED']
+const statusLabel = (status) => status?.replaceAll('_', ' ')
+const formatPackage = (value) => value == null ? '—' : `₹${Number(value).toLocaleString('en-IN')}`
+const errorMessage = (error) => error?.response?.data?.message || 'Something went wrong. Please try again.'
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+function PageHeader({ eyebrow, title, description, action }) {
+  return <div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{description && <p>{description}</p>}</div>{action}</div>
+}
+function StateMessage({ loading, error, children }) {
+  if (loading) return <div className="state-message"><span className="loader" /> Loading data...</div>
+  if (error) return <div className="state-message error-state"><strong>Could not load this view</strong><span>{error}</span></div>
+  return children
+}
+function StatCard({ label, value, note, icon, tone }) { return <div className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div> }
+function EmptyState({ title, text }) { return <div className="empty-state"><div className="empty-symbol">○</div><strong>{title}</strong><span>{text}</span></div> }
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+function DashboardPage() {
+  const [stats, setStats] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState('')
+  useEffect(() => { dashboardService.stats().then(({ data }) => setStats(data)).catch((err) => setError(errorMessage(err))).finally(() => setLoading(false)) }, [])
+  const branchData = stats ? Object.entries(stats.branchWisePlacements || {}).map(([name, value]) => ({ name, value })) : []
+  const companyData = stats ? Object.entries(stats.companyWisePlacements || {}).map(([name, value]) => ({ name, value })) : []
+  const colors = ['#e2614d', '#e6a84f', '#397d72', '#6b7fd7', '#c67d9d']
+  return <><PageHeader eyebrow="Overview / 12 September 2026" title="Good afternoon, TPO team" description="A clear view of your placement cycle, from campus-wide outcomes to the next decision." action={<Link className="button primary" to="/admin/drives"><span>+</span> Post a drive</Link>} /><StateMessage loading={loading} error={error}><section className="stats-grid"><StatCard label="Total students" value={stats?.totalStudents ?? 0} note="in student database" icon="♙" tone="coral" /><StatCard label="Students placed" value={stats?.totalPlaced ?? 0} note={`${stats?.placementPercentage ?? 0}% placement rate`} icon="✓" tone="gold" /><StatCard label="Average package" value={formatPackage(stats?.averagePackage)} note="across selected offers" icon="↗" tone="teal" /><StatCard label="Highest package" value={formatPackage(stats?.highestPackage)} note="top offer this season" icon="★" tone="violet" /></section><section className="dashboard-grid"><div className="panel chart-panel"><div className="panel-heading"><div><div className="eyebrow">Outcomes</div><h2>Placements by branch</h2></div><span className="panel-badge">Selected</span></div>{branchData.length ? <ResponsiveContainer width="100%" height={270}><BarChart data={branchData} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}><CartesianGrid vertical={false} stroke="#ece8e1" /><XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#827e77', fontSize: 12 }} /><YAxis allowDecimals={false} axisLine={false} tickLine={false} tick={{ fill: '#827e77', fontSize: 12 }} /><Tooltip cursor={{ fill: '#faf5ee' }} contentStyle={{ border: '1px solid #e8e0d6', borderRadius: 8, boxShadow: 'none' }} /><Bar dataKey="value" fill="#397d72" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer> : <EmptyState title="No placement data yet" text="Selected applications will appear here." />}</div><div className="panel chart-panel"><div className="panel-heading"><div><div className="eyebrow">Employers</div><h2>Company mix</h2></div></div>{companyData.length ? <div className="pie-wrap"><ResponsiveContainer width="48%" height={220}><PieChart><Pie data={companyData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={88} paddingAngle={3}>{companyData.map((entry, index) => <Cell key={entry.name} fill={colors[index % colors.length]} />)}</Pie><Tooltip /></PieChart></ResponsiveContainer><div className="legend">{companyData.map((entry, index) => <div className="legend-row" key={entry.name}><i style={{ background: colors[index % colors.length] }} /><span>{entry.name}</span><strong>{entry.value}</strong></div>)}</div></div> : <EmptyState title="No company data yet" text="Your placement mix will appear here." />}</div></section></StateMessage></>
 }
 
-export default App
+function CompaniesPage() {
+  const emptyForm = { name: '', description: '', industry: '', website: '' }; const [companies, setCompanies] = useState([]); const [form, setForm] = useState(emptyForm); const [editing, setEditing] = useState(null); const [showForm, setShowForm] = useState(false); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [saving, setSaving] = useState(false)
+  const load = () => { setLoading(true); companyService.list().then(({ data }) => setCompanies(data)).catch((err) => setError(errorMessage(err))).finally(() => setLoading(false)) }; useEffect(load, [])
+  const openCreate = () => { setEditing(null); setForm(emptyForm); setShowForm(true) }; const openEdit = (company) => { setEditing(company.id); setForm({ name: company.name || '', description: company.description || '', industry: company.industry || '', website: company.website || '' }); setShowForm(true) }
+  const submit = async (event) => { event.preventDefault(); setSaving(true); setError(''); try { if (editing) await companyService.update(editing, form); else await companyService.create(form); setShowForm(false); load() } catch (err) { setError(errorMessage(err)) } finally { setSaving(false) } }
+  const remove = async (id) => { if (!window.confirm('Delete this company? Drives linked to it may also be affected.')) return; try { await companyService.remove(id); load() } catch (err) { setError(errorMessage(err)) } }
+  return <><PageHeader eyebrow="Workspace / Employers" title="Companies" description="Manage the employers shaping this year's opportunities." action={<button className="button primary" onClick={openCreate}><span>+</span> Add company</button>} />{error && <div className="inline-error">{error}</div>}<div className="panel table-panel"><StateMessage loading={loading} error={!loading && error && companies.length === 0 ? error : ''}>{companies.length ? <div className="table-scroll"><table><thead><tr><th>Company</th><th>Industry</th><th>Website</th><th>About</th><th className="align-right">Actions</th></tr></thead><tbody>{companies.map((company) => <tr key={company.id}><td><div className="entity-cell"><div className="company-logo">{company.name?.slice(0, 1)}</div><strong>{company.name}</strong></div></td><td><span className="soft-tag">{company.industry}</span></td><td>{company.website ? <a className="table-link" href={company.website} target="_blank" rel="noreferrer">{company.website.replace(/^https?:\/\//, '')}</a> : '—'}</td><td className="muted-cell">{company.description || 'No description'}</td><td className="align-right"><button className="text-button" onClick={() => openEdit(company)}>Edit</button><button className="text-button danger" onClick={() => remove(company.id)}>Delete</button></td></tr>)}</tbody></table></div> : <EmptyState title="No companies added" text="Add your first employer to start posting drives." />}</StateMessage></div>{showForm && <Modal title={editing ? 'Edit company' : 'Add company'} onClose={() => setShowForm(false)}><form onSubmit={submit}><div className="form-grid"><Field label="Company name" required><input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Vertex Labs" /></Field><Field label="Industry" required><input required value={form.industry} onChange={(e) => setForm({ ...form, industry: e.target.value })} placeholder="e.g. Fintech" /></Field><Field label="Website"><input type="url" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} placeholder="https://company.com" /></Field><Field label="Description" wide><textarea rows="3" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="A short description for your records" /></Field></div><FormActions saving={saving} onCancel={() => setShowForm(false)} /></form></Modal>}</>
+}
+
+function DrivesPage() {
+  const emptyForm = { companyId: '', role: '', packageAmount: '', eligibilityCriteria: '', cgpaCutoff: '', branch: '', backlogLimit: 0, passingYear: '', jobType: 'Full-time', location: '', deadline: '' }; const [drives, setDrives] = useState([]); const [companies, setCompanies] = useState([]); const [form, setForm] = useState(emptyForm); const [editing, setEditing] = useState(null); const [showForm, setShowForm] = useState(false); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [saving, setSaving] = useState(false)
+  const load = () => { setLoading(true); Promise.all([driveService.list(), companyService.list()]).then(([drivesResponse, companiesResponse]) => { setDrives(drivesResponse.data); setCompanies(companiesResponse.data) }).catch((err) => setError(errorMessage(err))).finally(() => setLoading(false)) }; useEffect(load, [])
+  const openCreate = () => { setEditing(null); setForm({ ...emptyForm, companyId: companies[0]?.id || '' }); setShowForm(true) }; const openEdit = (drive) => { setEditing(drive.id); setForm({ companyId: drive.companyId, role: drive.role || '', packageAmount: drive.packageAmount || '', eligibilityCriteria: drive.eligibilityCriteria || '', cgpaCutoff: drive.cgpaCutoff || '', branch: drive.branch || '', backlogLimit: drive.backlogLimit ?? 0, passingYear: drive.passingYear || '', jobType: drive.jobType || 'Full-time', location: drive.location || '', deadline: drive.deadline || '' }); setShowForm(true) }
+  const submit = async (event) => { event.preventDefault(); setSaving(true); setError(''); const payload = { ...form, companyId: Number(form.companyId), packageAmount: Number(form.packageAmount), cgpaCutoff: Number(form.cgpaCutoff), backlogLimit: Number(form.backlogLimit), passingYear: Number(form.passingYear) }; try { if (editing) await driveService.update(editing, payload); else await driveService.create(payload); setShowForm(false); load() } catch (err) { setError(errorMessage(err)) } finally { setSaving(false) } }
+  return <><PageHeader eyebrow="Workspace / Opportunities" title="Drives & internships" description="Create, update, and monitor every opportunity on campus." action={<button className="button primary" onClick={openCreate} disabled={!companies.length}><span>+</span> Post a drive</button>} />{error && <div className="inline-error">{error}</div>}<div className="panel table-panel"><StateMessage loading={loading} error={!loading && error && drives.length === 0 ? error : ''}>{drives.length ? <div className="table-scroll"><table><thead><tr><th>Role / company</th><th>Package</th><th>Location</th><th>Eligibility</th><th>Deadline</th><th className="align-right">Actions</th></tr></thead><tbody>{drives.map((drive) => <tr key={drive.id}><td><Link className="drive-title" to={`/admin/drives/${drive.id}/applicants`}>{drive.role}<small>{drive.companyName}</small></Link></td><td><strong>{formatPackage(drive.packageAmount)}</strong><small className="table-sub">{drive.jobType}</small></td><td>{drive.location}</td><td><div className="eligibility"><span>CGPA {drive.cgpaCutoff}</span><span>{drive.branch}</span><span>{drive.backlogLimit} backlogs</span></div></td><td><span className={new Date(drive.deadline) < new Date() ? 'deadline past' : 'deadline'}>{drive.deadline}</span></td><td className="align-right"><button className="text-button" onClick={() => openEdit(drive)}>Edit</button><Link className="text-button" to={`/admin/drives/${drive.id}/applicants`}>Applicants</Link></td></tr>)}</tbody></table></div> : <EmptyState title="No drives posted" text="Create an opportunity to begin your placement cycle." />}</StateMessage></div>{showForm && <Modal title={editing ? 'Edit drive' : 'Post a new drive'} onClose={() => setShowForm(false)} wide><form onSubmit={submit}><div className="form-grid"><Field label="Company" required><select required value={form.companyId} onChange={(e) => setForm({ ...form, companyId: e.target.value })}><option value="">Select company</option>{companies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}</select></Field><Field label="Role" required><input required value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} placeholder="Software Engineer" /></Field><Field label="Package / stipend" required><input required type="number" min="1" value={form.packageAmount} onChange={(e) => setForm({ ...form, packageAmount: e.target.value })} placeholder="1200000" /></Field><Field label="Job type" required><select required value={form.jobType} onChange={(e) => setForm({ ...form, jobType: e.target.value })}><option>Full-time</option><option>Internship</option><option>Contract</option></select></Field><Field label="Location" required><input required value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder="Bengaluru / Remote" /></Field><Field label="Deadline" required><input required type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} /></Field><div className="form-divider"><span>Eligibility rules</span></div><Field label="CGPA cutoff" required><input required type="number" min="0" max="10" step="0.01" value={form.cgpaCutoff} onChange={(e) => setForm({ ...form, cgpaCutoff: e.target.value })} placeholder="7.5" /></Field><Field label="Branch" required><input required value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} placeholder="CSE" /></Field><Field label="Backlog limit" required><input required type="number" min="0" value={form.backlogLimit} onChange={(e) => setForm({ ...form, backlogLimit: e.target.value })} /></Field><Field label="Passing year" required><input required type="number" min="2020" value={form.passingYear} onChange={(e) => setForm({ ...form, passingYear: e.target.value })} placeholder="2026" /></Field><Field label="Eligibility criteria" wide><textarea rows="3" value={form.eligibilityCriteria} onChange={(e) => setForm({ ...form, eligibilityCriteria: e.target.value })} placeholder="Any additional requirements" /></Field></div><FormActions saving={saving} onCancel={() => setShowForm(false)} /></form></Modal>}</>
+}
+
+function ApplicantsPage() {
+  const { id } = useParams(); const [applicants, setApplicants] = useState([]); const [minAtsScore, setMinAtsScore] = useState(''); const [sort, setSort] = useState('ats_desc'); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [updating, setUpdating] = useState(null)
+  const load = () => { setLoading(true); driveService.applicants(id, { ...(minAtsScore ? { minAtsScore } : {}), sort }).then(({ data }) => setApplicants(data)).catch((err) => setError(errorMessage(err))).finally(() => setLoading(false)) }; useEffect(load, [id, minAtsScore, sort])
+  const updateStatus = async (applicationId, status) => { setUpdating(applicationId); try { await applicationService.updateStatus(applicationId, status); setApplicants((current) => current.map((applicant) => applicant.applicationId === applicationId ? { ...applicant, status } : applicant)) } catch (err) { setError(errorMessage(err)) } finally { setUpdating(null) } }
+  return <><PageHeader eyebrow="Drives / Applicants" title="Applicant review" description="Rank candidates by ATS signal and move each application forward." action={<Link className="button secondary" to="/admin/drives">← Back to drives</Link>} /><div className="filter-bar"><div className="filter-label">FILTER APPLICANTS</div><label>Minimum ATS <input type="number" min="0" max="100" value={minAtsScore} onChange={(e) => setMinAtsScore(e.target.value)} placeholder="Any" /></label><label>Sort <select value={sort} onChange={(e) => setSort(e.target.value)}><option value="ats_desc">ATS score: high to low</option><option value="">Application date</option></select></label><span className="result-count">{applicants.length} applicants</span></div>{error && <div className="inline-error">{error}</div>}<div className="panel table-panel"><StateMessage loading={loading} error={!loading && error && applicants.length === 0 ? error : ''}>{applicants.length ? <div className="table-scroll"><table><thead><tr><th>Applicant</th><th>CGPA</th><th>Branch</th><th>ATS score</th><th>Applied</th><th>Status</th></tr></thead><tbody>{applicants.map((applicant) => <tr key={applicant.applicationId}><td><div className="entity-cell"><div className="person-logo">{applicant.studentName?.slice(0, 1)}</div><div><strong>{applicant.studentName}</strong><small>{applicant.email}</small></div></div></td><td>{applicant.cgpa}</td><td><span className="soft-tag">{applicant.branch}</span></td><td><div className="score"><strong>{applicant.atsScore ?? '—'}</strong><div><i style={{ width: `${Math.min(applicant.atsScore || 0, 100)}%` }} /></div></div></td><td>{applicant.appliedDate ? new Date(applicant.appliedDate).toLocaleDateString() : '—'}</td><td><select className={`status-select ${applicant.status?.toLowerCase()}`} disabled={updating === applicant.applicationId} value={applicant.status} onChange={(e) => updateStatus(applicant.applicationId, e.target.value)}>{statuses.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}</select></td></tr>)}</tbody></table></div> : <EmptyState title="No applicants found" text="Try changing the ATS filter or check back after applications arrive." />}</StateMessage></div></>
+}
+
+function StudentsPage() {
+  const [students, setStudents] = useState([]); const [editing, setEditing] = useState(null); const [form, setForm] = useState({}); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [saving, setSaving] = useState(false)
+  const load = () => { setLoading(true); studentService.list().then(({ data }) => setStudents(data)).catch((err) => setError(errorMessage(err))).finally(() => setLoading(false)) }; useEffect(load, [])
+  const openEdit = (student) => { setEditing(student); setForm({ cgpa: student.cgpa, branch: student.branch, resumeUrl: student.resumeUrl || '', skills: student.skills || '', passingYear: student.passingYear, backlogs: student.backlogs ?? 0 }) }
+  const update = async (event) => { event.preventDefault(); setSaving(true); try { await studentService.update(editing.id, { ...form, cgpa: Number(form.cgpa), passingYear: Number(form.passingYear), backlogs: Number(form.backlogs) }); setEditing(null); load() } catch (err) { setError(errorMessage(err)) } finally { setSaving(false) } }
+  const toggle = async (student) => { try { await studentService.setBlocked(student.id, !student.blocked); setStudents((current) => current.map((item) => item.id === student.id ? { ...item, blocked: !student.blocked } : item)) } catch (err) { setError(errorMessage(err)) } }
+  return <><PageHeader eyebrow="Workspace / Student database" title="Students" description="Keep student records current and control participation status." /><div className="panel table-panel"><StateMessage loading={loading} error={!loading && error && students.length === 0 ? error : ''}>{students.length ? <div className="table-scroll"><table><thead><tr><th>Student</th><th>CGPA</th><th>Branch</th><th>Graduation</th><th>Status</th><th className="align-right">Actions</th></tr></thead><tbody>{students.map((student) => <tr key={student.id}><td><div className="entity-cell"><div className="person-logo">{student.name?.slice(0, 1)}</div><div><strong>{student.name}</strong><small>{student.email}</small></div></div></td><td><strong>{student.cgpa}</strong></td><td><span className="soft-tag">{student.branch}</span></td><td>{student.passingYear || '—'}</td><td><span className={student.blocked ? 'status-pill blocked' : 'status-pill active'}><i />{student.blocked ? 'Blocked' : 'Active'}</span></td><td className="align-right"><button className="text-button" onClick={() => openEdit(student)}>Edit</button><button className={student.blocked ? 'text-button success' : 'text-button danger'} onClick={() => toggle(student)}>{student.blocked ? 'Unblock' : 'Block'}</button></td></tr>)}</tbody></table></div> : <EmptyState title="No students found" text="Student records will appear here." />}</StateMessage></div>{error && <div className="inline-error">{error}</div>}{editing && <Modal title={`Edit ${editing.name}'s record`} onClose={() => setEditing(null)}><form onSubmit={update}><div className="form-grid"><Field label="CGPA" required><input required type="number" min="0" max="10" step="0.01" value={form.cgpa} onChange={(e) => setForm({ ...form, cgpa: e.target.value })} /></Field><Field label="Branch" required><input required value={form.branch} onChange={(e) => setForm({ ...form, branch: e.target.value })} /></Field><Field label="Passing year" required><input required type="number" value={form.passingYear} onChange={(e) => setForm({ ...form, passingYear: e.target.value })} /></Field><Field label="Backlogs" required><input required type="number" min="0" value={form.backlogs} onChange={(e) => setForm({ ...form, backlogs: e.target.value })} /></Field><Field label="Resume URL"><input type="url" value={form.resumeUrl} onChange={(e) => setForm({ ...form, resumeUrl: e.target.value })} /></Field><Field label="Skills" wide><textarea rows="3" value={form.skills} onChange={(e) => setForm({ ...form, skills: e.target.value })} /></Field></div><FormActions saving={saving} onCancel={() => setEditing(null)} /></form></Modal>}</>
+}
+
+function Field({ label, children, wide, required }) { return <label className={wide ? 'field wide' : 'field'}><span>{label}{required && ' *'}</span>{children}</label> }
+function FormActions({ saving, onCancel }) { return <div className="form-actions"><button type="button" className="button secondary" onClick={onCancel}>Cancel</button><button type="submit" className="button primary" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button></div> }
+function Modal({ title, children, onClose, wide }) { return <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className={wide ? 'modal wide-modal' : 'modal'}><div className="modal-header"><h2>{title}</h2><button className="close-button" onClick={onClose} aria-label="Close">×</button></div>{children}</div></div> }
+
+export default function App() { return <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Routes><Route path="/admin" element={<AdminLayout />}><Route index element={<DashboardPage />} /><Route path="companies" element={<CompaniesPage />} /><Route path="drives" element={<DrivesPage />} /><Route path="drives/:id/applicants" element={<ApplicantsPage />} /><Route path="students" element={<StudentsPage />} /></Route><Route path="*" element={<Navigate to="/admin" replace />} /></Routes></BrowserRouter> }
