@@ -7,6 +7,7 @@ import { driveService } from './services/driveService'
 import { applicationService } from './services/applicationService'
 import { studentService } from './services/studentService'
 import { dashboardService } from './services/dashboardService'
+import { reportService } from './services/reportService'
 import './App.css'
 
 const statuses = ['APPLIED', 'SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED']
@@ -15,8 +16,9 @@ const formatPackage = (value) => value == null ? '—' : `₹${Number(value).toL
 const errorMessage = (error) => error?.response?.data?.message || 'Something went wrong. Please try again.'
 
 function PageHeader({ eyebrow, title, description, action }) {
-  return <div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{description && <p>{description}</p>}</div>{action}</div>
+  return <div className="page-header"><div><div className="eyebrow">{eyebrow}</div><h1>{title}</h1>{description && <p>{description}</p>}</div><div className="header-actions">{eyebrow.startsWith('Overview') && <ReportActions />}{action}</div></div>
 }
+function ReportActions() { const [exporting, setExporting] = useState(''); const [error, setError] = useState(''); const exportReport = async (format) => { setExporting(format); setError(''); try { const response = await reportService.export(format); const objectUrl = URL.createObjectURL(response.data); const link = document.createElement('a'); link.href = objectUrl; link.download = `placement_report_${new Date().toISOString().slice(0, 10)}.${format}`; document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(objectUrl) } catch (err) { setError(errorMessage(err)) } finally { setExporting('') } }; return <>{error && <span className="export-error">{error}</span>}<button className="button secondary" onClick={() => exportReport('excel')} disabled={Boolean(exporting)}>{exporting === 'excel' ? 'Exporting...' : 'Export Excel'}</button><button className="button secondary" onClick={() => exportReport('pdf')} disabled={Boolean(exporting)}>{exporting === 'pdf' ? 'Exporting...' : 'Export PDF'}</button></> }
 function StateMessage({ loading, error, children }) {
   if (loading) return <div className="state-message"><span className="loader" /> Loading data...</div>
   if (error) return <div className="state-message error-state"><strong>Could not load this view</strong><span>{error}</span></div>
