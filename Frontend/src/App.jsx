@@ -2,12 +2,20 @@ import { useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, Link, useParams } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import AdminLayout from './components/AdminLayout'
+import ApplicantsRoundsPage from './components/ApplicantsRoundsPage'
+import ApplicationsPage from './components/ApplicationsPage'
+import ProtectedRoute from './components/ProtectedRoute'
+import Login from './pages/Login'
+import Register from './pages/Register'
+import StudentLayout from './components/StudentLayout'
+import { StudentProfile, BrowseDrives, MyApplications, StudentNotifications } from './pages/StudentPortal'
 import { companyService } from './services/companyService'
 import { driveService } from './services/driveService'
 import { applicationService } from './services/applicationService'
 import { studentService } from './services/studentService'
 import { dashboardService } from './services/dashboardService'
 import { reportService } from './services/reportService'
+import { roundService } from './services/roundService'
 import './App.css'
 
 const statuses = ['APPLIED', 'SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED']
@@ -26,6 +34,15 @@ function StateMessage({ loading, error, children }) {
 }
 function StatCard({ label, value, note, icon, tone }) { return <div className="stat-card"><div className={`stat-icon ${tone}`}>{icon}</div><div className="stat-label">{label}</div><div className="stat-value">{value}</div><div className="stat-note">{note}</div></div> }
 function EmptyState({ title, text }) { return <div className="empty-state"><div className="empty-symbol">○</div><strong>{title}</strong><span>{text}</span></div> }
+
+function InterviewRounds({ applicationId }) {
+  const [rounds, setRounds] = useState([]); const [loading, setLoading] = useState(true); const [error, setError] = useState(''); const [saving, setSaving] = useState(null)
+  useEffect(() => { roundService.list(applicationId).then(({ data }) => setRounds(data)).catch((err) => setError(errorMessage(err))).finally(() => setLoading(false)) }, [applicationId])
+  const update = async (round, changes) => { setSaving(round.id); try { const response = await roundService.update(round.id, { status: changes.status ?? round.status, scheduledDate: changes.scheduledDate ?? round.scheduledDate, remarks: changes.remarks ?? round.remarks }); setRounds((current) => current.map((item) => item.id === round.id ? response.data : item)) } catch (err) { setError(errorMessage(err)) } finally { setSaving(null) } }
+  if (loading) return <div className="rounds-loading">Loading interview rounds...</div>
+  if (error) return <div className="rounds-error">{error}</div>
+  return <div className="rounds-panel">{rounds.map((round) => <div className="round-row" key={round.id}><div className="round-name"><strong>{round.roundName}</strong><span>Round {round.roundOrder}</span></div><span className={`round-status ${round.status.toLowerCase()}`}>{round.status}</span><select value={round.status} disabled={saving === round.id} onChange={(event) => update(round, { status: event.target.value })}><option>PENDING</option><option>SCHEDULED</option><option>PASSED</option><option>FAILED</option></select><input type="date" value={round.scheduledDate || ''} disabled={saving === round.id} onChange={(event) => update(round, { scheduledDate: event.target.value || null })} /><input className="round-remarks" value={round.remarks || ''} disabled={saving === round.id} placeholder="Remarks" onChange={(event) => update(round, { remarks: event.target.value })} onBlur={(event) => update(round, { remarks: event.target.value })} /></div>)}</div>
+}
 
 function DashboardPage() {
   const [stats, setStats] = useState(null); const [loading, setLoading] = useState(true); const [error, setError] = useState('')
@@ -73,4 +90,4 @@ function Field({ label, children, wide, required }) { return <label className={w
 function FormActions({ saving, onCancel }) { return <div className="form-actions"><button type="button" className="button secondary" onClick={onCancel}>Cancel</button><button type="submit" className="button primary" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button></div> }
 function Modal({ title, children, onClose, wide }) { return <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className={wide ? 'modal wide-modal' : 'modal'}><div className="modal-header"><h2>{title}</h2><button className="close-button" onClick={onClose} aria-label="Close">×</button></div>{children}</div></div> }
 
-export default function App() { return <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Routes><Route path="/admin" element={<AdminLayout />}><Route index element={<DashboardPage />} /><Route path="companies" element={<CompaniesPage />} /><Route path="drives" element={<DrivesPage />} /><Route path="drives/:id/applicants" element={<ApplicantsPage />} /><Route path="students" element={<StudentsPage />} /></Route><Route path="*" element={<Navigate to="/admin" replace />} /></Routes></BrowserRouter> }
+export default function App() { return <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Routes><Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} /><Route element={<ProtectedRoute studentOnly />}><Route path="/student" element={<StudentLayout />}><Route index element={<Navigate to="profile" replace />} /><Route path="profile" element={<StudentProfile />} /><Route path="drives" element={<BrowseDrives />} /><Route path="applications" element={<MyApplications />} /><Route path="notifications" element={<StudentNotifications />} /></Route></Route><Route element={<ProtectedRoute adminOnly />}><Route path="/admin" element={<AdminLayout />}><Route index element={<DashboardPage />} /><Route path="companies" element={<CompaniesPage />} /><Route path="drives" element={<DrivesPage />} /><Route path="drives/:id/applicants" element={<ApplicantsRoundsPage />} /><Route path="applications" element={<ApplicationsPage />} /><Route path="students" element={<StudentsPage />} /></Route></Route><Route path="*" element={<Navigate to="/login" replace />} /></Routes></BrowserRouter> }

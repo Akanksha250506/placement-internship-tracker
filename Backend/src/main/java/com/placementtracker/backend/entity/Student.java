@@ -32,7 +32,8 @@ public class Student {
     private String branch;
     private String resumeUrl;
     private String skills;
-    @Column(name = "is_blocked")
+    private String phone;
+    @Column(name = "blocked", nullable = false)
     private boolean blocked;
     private Integer passingYear;
     private Integer backlogs;

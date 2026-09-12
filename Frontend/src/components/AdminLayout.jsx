@@ -1,13 +1,16 @@
 import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 const navItems = [
   { to: '/admin', label: 'Overview', icon: '⌂', end: true },
   { to: '/admin/companies', label: 'Companies', icon: '▣' },
   { to: '/admin/drives', label: 'Drives', icon: '↗' },
+  { to: '/admin/applications', label: 'Applications', icon: '≡' },
   { to: '/admin/students', label: 'Students', icon: '♙' },
 ]
 
 export default function AdminLayout() {
+  const { user, logout } = useAuth()
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -35,7 +38,7 @@ export default function AdminLayout() {
       <main className="main-content">
         <header className="topbar">
           <div className="breadcrumb">ADMINISTRATION <span>/</span> <strong>PLACEMENT OFFICE</strong></div>
-          <div className="topbar-actions"><span className="connection-dot" /> API connected <span className="avatar">T</span></div>
+          <div className="topbar-actions"><span className="connection-dot" /> {user?.name || 'Admin'} <button className="text-button" onClick={logout}>Sign out</button><span className="avatar">{user?.name?.slice(0, 1) || 'T'}</span></div>
         </header>
         <div className="page-content"><Outlet /></div>
       </main>

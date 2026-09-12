@@ -48,7 +48,7 @@ public class StudentService {
     private StudentResponse toResponse(Student student) {
         var user = student.getUser();
         return new StudentResponse(student.getId(), user.getId(), user.getName(), user.getEmail(), student.getCgpa(),
-                student.getBranch(), student.getResumeUrl(), student.getSkills(), student.isBlocked(),
+                student.getBranch(), student.getResumeUrl(), student.getSkills(), student.getPhone(), student.isBlocked(),
                 student.getPassingYear(), student.getBacklogs());
     }
 }

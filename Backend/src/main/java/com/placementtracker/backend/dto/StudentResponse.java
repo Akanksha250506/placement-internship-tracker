@@ -11,6 +11,7 @@ public record StudentResponse(
         String branch,
         String resumeUrl,
         String skills,
+        String phone,
         boolean blocked,
         Integer passingYear,
         Integer backlogs) {

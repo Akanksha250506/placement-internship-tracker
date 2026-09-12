@@ -1,0 +1,9 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import api from '../services/api'
+
+export default function Register() {
+  const navigate = useNavigate(); const [form, setForm] = useState({ name: '', email: '', password: '' }); const [error, setError] = useState(''); const [loading, setLoading] = useState(false)
+  const submit = async (event) => { event.preventDefault(); setLoading(true); setError(''); try { await api.post('/auth/register', form); navigate('/login', { replace: true }) } catch (err) { setError(err.response?.data?.message || 'Could not create account') } finally { setLoading(false) } }
+  return <main className="auth-page"><div className="auth-card"><div className="brand auth-brand"><div className="brand-mark">P</div><div><strong>Pathway</strong><span>Placement office</span></div></div><div className="eyebrow">Student registration</div><h1>Create your account</h1><p>Start building your placement profile.</p><form onSubmit={submit}><label className="field"><span>Name</span><input required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></label><label className="field"><span>Email</span><input type="email" required value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label><label className="field"><span>Password</span><input type="password" minLength="8" required value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /></label>{error && <div className="inline-error">{error}</div>}<button className="button primary auth-submit" disabled={loading}>{loading ? 'Creating...' : 'Create account'}</button></form><p className="auth-footer">Already registered? <Link to="/login">Sign in</Link></p></div></main>
+}
