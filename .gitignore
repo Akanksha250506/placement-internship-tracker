@@ -29,3 +29,4 @@ Thumbs.db
 ### Environment / secrets ###
 .env
 *.log
+Backend/src/main/resources/application.properties
