@@ -37,6 +37,7 @@ public class SecurityConfig {
                     .accessDeniedHandler(accessDeniedHandler()))
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/account/**").authenticated()
                         .requestMatchers("/api/student/**").hasRole("STUDENT")
                         // TODO: verify this is the correct role check.
                         .requestMatchers("/api/companies/**", "/api/drives/**", "/api/students/**",

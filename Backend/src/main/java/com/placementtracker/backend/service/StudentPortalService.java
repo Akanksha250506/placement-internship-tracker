@@ -13,6 +13,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import java.util.stream.Collectors;
 
 @Service @Transactional
 public class StudentPortalService {
@@ -35,4 +36,19 @@ public class StudentPortalService {
   private boolean eligible(Student s, Drive d) { return s.getCgpa()!=null && d.getCgpaCutoff()!=null && s.getCgpa().compareTo(d.getCgpaCutoff())>=0 && (d.getBranch()==null || d.getBranch().isBlank() || d.getBranch().equalsIgnoreCase("any") || d.getBranch().equalsIgnoreCase(s.getBranch())) && (d.getBacklogLimit()==null || (s.getBacklogs()!=null && s.getBacklogs()<=d.getBacklogLimit())) && (d.getPassingYear()==null || d.getPassingYear().equals(s.getPassingYear())); }
   private StudentResponse profileResponse(Student s) { var u=s.getUser(); return new StudentResponse(s.getId(),u.getId(),u.getName(),u.getEmail(),s.getCgpa(),s.getBranch(),s.getResumeUrl(),s.getSkills(),s.getPhone(),s.isBlocked(),s.getPassingYear(),s.getBacklogs()); }
   private StudentApplicationResponse appResponse(Application a) { return new StudentApplicationResponse(a.getId(),a.getStatus(),a.getDrive().getRole(),a.getDrive().getCompany().getName(),a.getAppliedDate(),a.getOfferLetterUrl()!=null); }
+  @Transactional(readOnly=true)
+  public StudentDashboardStatsResponse dashboardStats(String email) {
+    Student s = me(email);
+    List<Application> apps = applications.findByStudentIdWithDrive(s.getId());
+    int total = apps.size();
+    var summary = apps.stream().collect(Collectors.groupingBy(Application::getStatus, Collectors.counting()));
+    LocalDate now = LocalDate.now();
+    LocalDate soon = now.plusDays(14);
+    long upcoming = drives.findAll().stream()
+        .filter(d -> eligible(s, d))
+        .filter(d -> d.getDeadline() != null && !d.getDeadline().isBefore(now) && !d.getDeadline().isAfter(soon))
+        .count();
+    return new StudentDashboardStatsResponse(total, (int) upcoming, summary);
+  }
+  
 }

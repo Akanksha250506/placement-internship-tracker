@@ -23,4 +23,5 @@ public class StudentPortalController {
  @GetMapping("/notifications") List<NotificationResponse> notifications(Authentication a){return service.notifications(me(a));}
  @PutMapping("/notifications/{id}/read") ResponseEntity<Void> read(Authentication a,@PathVariable Long id){service.read(me(a),id);return ResponseEntity.noContent().build();}
  private ResponseEntity<Resource> download(Resource r,String name){return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\""+name+"\"").body(r);}
+  @GetMapping("/dashboard/stats") StudentDashboardStatsResponse dashboardStats(Authentication a){return service.dashboardStats(me(a));}
 }

@@ -7,6 +7,7 @@ import ApplicationsPage from './components/ApplicationsPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import AccountSettings from './pages/AccountSettings'
 import StudentLayout from './components/StudentLayout'
 import { StudentProfile, BrowseDrives, MyApplications, StudentNotifications } from './pages/StudentPortal'
 import { companyService } from './services/companyService'
@@ -16,6 +17,7 @@ import { studentService } from './services/studentService'
 import { dashboardService } from './services/dashboardService'
 import { reportService } from './services/reportService'
 import { roundService } from './services/roundService'
+import { useAuth } from './context/AuthContext'
 import './App.css'
 
 const statuses = ['APPLIED', 'SHORTLISTED', 'INTERVIEW_SCHEDULED', 'SELECTED', 'REJECTED']
@@ -90,4 +92,9 @@ function Field({ label, children, wide, required }) { return <label className={w
 function FormActions({ saving, onCancel }) { return <div className="form-actions"><button type="button" className="button secondary" onClick={onCancel}>Cancel</button><button type="submit" className="button primary" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button></div> }
 function Modal({ title, children, onClose, wide }) { return <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><div className={wide ? 'modal wide-modal' : 'modal'}><div className="modal-header"><h2>{title}</h2><button className="close-button" onClick={onClose} aria-label="Close">×</button></div>{children}</div></div> }
 
-export default function App() { return <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Routes><Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} /><Route element={<ProtectedRoute studentOnly />}><Route path="/student" element={<StudentLayout />}><Route index element={<Navigate to="profile" replace />} /><Route path="profile" element={<StudentProfile />} /><Route path="drives" element={<BrowseDrives />} /><Route path="applications" element={<MyApplications />} /><Route path="notifications" element={<StudentNotifications />} /></Route></Route><Route element={<ProtectedRoute adminOnly />}><Route path="/admin" element={<AdminLayout />}><Route index element={<DashboardPage />} /><Route path="companies" element={<CompaniesPage />} /><Route path="drives" element={<DrivesPage />} /><Route path="drives/:id/applicants" element={<ApplicantsRoundsPage />} /><Route path="applications" element={<ApplicationsPage />} /><Route path="students" element={<StudentsPage />} /></Route></Route><Route path="*" element={<Navigate to="/login" replace />} /></Routes></BrowserRouter> }
+function AccountShell() {
+  const { user } = useAuth()
+  return user?.role === 'ADMIN' ? <AdminLayout /> : <StudentLayout />
+}
+
+export default function App() { return <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><Routes><Route path="/login" element={<Login />} /><Route path="/register" element={<Register />} /><Route element={<ProtectedRoute />}><Route element={<AccountShell />}><Route path="/account" element={<AccountSettings />} /></Route></Route><Route element={<ProtectedRoute studentOnly />}><Route path="/student" element={<StudentLayout />}><Route index element={<Navigate to="profile" replace />} /><Route path="profile" element={<StudentProfile />} /><Route path="drives" element={<BrowseDrives />} /><Route path="applications" element={<MyApplications />} /><Route path="notifications" element={<StudentNotifications />} /></Route></Route><Route element={<ProtectedRoute adminOnly />}><Route path="/admin" element={<AdminLayout />}><Route index element={<DashboardPage />} /><Route path="companies" element={<CompaniesPage />} /><Route path="drives" element={<DrivesPage />} /><Route path="drives/:id/applicants" element={<ApplicantsRoundsPage />} /><Route path="applications" element={<ApplicationsPage />} /><Route path="students" element={<StudentsPage />} /></Route></Route><Route path="*" element={<Navigate to="/login" replace />} /></Routes></BrowserRouter> }

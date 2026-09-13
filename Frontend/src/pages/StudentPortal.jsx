@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { studentPortalService } from '../services/studentPortalService'
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts'
 
 const errorMessage = (error) => error?.response?.data?.message || 'Something went wrong. Please try again.'
 
@@ -323,6 +324,59 @@ export function StudentNotifications() {
             </li>
           ))}
         </ul>
+      </StateMessage>
+    </>
+  )
+}
+
+export function StudentDashboard() {
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    studentPortalService.getDashboardStats()
+      .then(({ data }) => setStats(data))
+      .catch((err) => setError(errorMessage(err)))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const colors = ['#e2614d', '#e6a84f', '#397d72', '#6b7fd7', '#c67d9d']
+  const chartData = stats
+    ? Object.entries(stats.statusSummary || {}).map(([name, value]) => ({ name, value }))
+    : []
+
+  return (
+    <>
+      <PageHeader title="Dashboard" description="A quick look at your placement activity." />
+      <StateMessage loading={loading} error={error}>
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-label">Applications submitted</div>
+            <div className="stat-value">{stats?.totalApplications ?? 0}</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">Upcoming deadlines</div>
+            <div className="stat-value">{stats?.upcomingDeadlines ?? 0}</div>
+            <div className="stat-note">within the next 14 days</div>
+          </div>
+        </div>
+        <div className="panel chart-panel" style={{ marginTop: '1.5rem' }}>
+          <h2>Status breakdown</h2>
+          {chartData.length ? (
+            <ResponsiveContainer width="100%" height={260}>
+              <PieChart>
+                <Pie data={chartData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={88} paddingAngle={3}>
+                  {chartData.map((entry, index) => <Cell key={entry.name} fill={colors[index % colors.length]} />)}
+                </Pie>
+                <Tooltip />
+                <Legend />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <p>No applications yet.</p>
+          )}
+        </div>
       </StateMessage>
     </>
   )
