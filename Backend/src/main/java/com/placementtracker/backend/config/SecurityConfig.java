@@ -1,4 +1,4 @@
-```java
+
 package com.placementtracker.backend.config;
 
 import java.io.IOException;
@@ -162,4 +162,3 @@ public class SecurityConfig {
         return source;
     }
 }
-```
