@@ -3,7 +3,7 @@ import axios from 'axios'
 let authToken = null
 
 const api = axios.create({
- baseURL: 'https://placement-internship-tracker-production.up.railway.app/api',
+ baseURL: 'https://placement-internship-tracker-production-b408.up.railway.app/api',
   headers: { 'Content-Type': 'application/json' },
 })
 
